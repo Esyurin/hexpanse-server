@@ -1,0 +1,9 @@
+# hexpanse-server
+
+Hexpanse(육각 타일 문명 인크리멘탈 게임) 게임 서버. 수업에서 만든 capybara-server를 복사해 시작했다.
+
+- 기획의 원본은 노션에 있다. API와 저장 정책은 노션 「서버·데이터 설계서」를 따른다: https://app.notion.com/p/43df21fbd9ae81cbb95ee1775b798660
+- API는 `src/main.py`에 둔다. 클라이언트(Unity, `Esyurin/Hexpanse`)가 쓰는 주소와 응답 JSON 키를 바꿀 때는 클라이언트도 함께 고친다.
+- 공통 설정과 Supabase 연결 코드는 `src/core/`에 둔다. 환경 변수 이름은 `.env.example`에 남기고 실제 키가 든 `.env`는 커밋하지 않는다.
+- 서버는 프로젝트 루트에서 `uv run uvicorn src.main:app --reload`로 켠다.
+- Web 빌드(itch.io)가 호출하므로 CORS 설정을 지우지 않는다.
