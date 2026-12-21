@@ -1,6 +1,6 @@
 # hexpanse-server
 
-Hexpanse(육각 타일 문명 인크리멘탈 게임) 게임 서버. 수업에서 만든 capybara-server를 복사해 시작했다.
+Hexpanse(육각 타일 문명 인크리멘탈 게임) 게임 서버. 수업에서 만든 capybara-server를 복사해 시작했다. Render(Singapore, 무료 플랜)에 https://hexpanse-server.onrender.com 으로 배포돼 있고, main에 push하면 자동으로 다시 배포된다.
 
 - 기획의 원본은 노션에 있다. API와 저장 정책은 노션 「서버·데이터 설계서」를 따른다: https://app.notion.com/p/43df21fbd9ae81cbb95ee1775b798660
 - API는 `src/main.py`에 둔다. 클라이언트(Unity, `Esyurin/Hexpanse`)가 쓰는 주소와 응답 JSON 키를 바꿀 때는 클라이언트도 함께 고친다.
