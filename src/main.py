@@ -1,13 +1,14 @@
 ﻿from datetime import datetime, timedelta, timezone
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel
 
-from supabase_auth.errors import AuthApiError, AuthInvalidJwtError
+from supabase_auth.errors import AuthError
 
+from src.core.auth_errors import login_rejection, session_rejection, signup_rejection, to_http_exception
 from src.core.config import settings
 from src.core.supabase import make_admin_client, make_supabase_client
 
@@ -64,10 +65,8 @@ def register(body: AccountRequest):
 
     try:
         client.auth.sign_up({"email": body.email, "password": body.password})
-    except AuthApiError as error:
-        if error.code == "user_already_exists":
-            raise HTTPException(status_code=400, detail="이미 가입한 이메일입니다.")
-        raise
+    except AuthError as error:
+        raise to_http_exception(error, signup_rejection(error)) from error
 
     return {"result": True}
 
@@ -79,11 +78,8 @@ def login(body: AccountRequest):
 
     try:
         result = client.auth.sign_in_with_password({"email": body.email, "password": body.password})
-    except AuthApiError as error:
-        # 없는 이메일이든 틀린 비밀번호든 같은 401로 돌려준다
-        if error.code == "invalid_credentials":
-            raise HTTPException(status_code=401, detail="이메일 또는 비밀번호가 올바르지 않습니다.")
-        raise
+    except AuthError as error:
+        raise to_http_exception(error, login_rejection(error)) from error
 
     return session_response(result)
 
@@ -95,9 +91,9 @@ def refresh(body: RefreshRequest):
 
     try:
         result = client.auth.refresh_session(body.refresh_token)
-    except AuthApiError:
-        # 만료됐거나 이미 쓴 refresh token이면 다시 로그인해야 한다
-        raise HTTPException(status_code=401, detail="다시 로그인해 주세요.")
+    except AuthError as error:
+        # 만료됐거나 이미 쓴 refresh token일 때만 다시 로그인하게 한다
+        raise to_http_exception(error, session_rejection()) from error
 
     return session_response(result)
 
@@ -109,14 +105,14 @@ bearer_scheme = HTTPBearer(auto_error=False)
 # 토큰을 Supabase Auth에 보내 누가 보낸 요청인지 알아낸다
 def get_current_user(credentials=Depends(bearer_scheme)):
     if credentials is None:
-        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+        raise session_rejection()
 
     client = make_supabase_client()
 
     try:
         result = client.auth.get_user(credentials.credentials)
-    except (AuthApiError, AuthInvalidJwtError):
-        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+    except AuthError as error:
+        raise to_http_exception(error, session_rejection()) from error
 
     return {"user_id": result.user.id, "email": result.user.email}
 

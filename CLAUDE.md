@@ -6,4 +6,6 @@ Hexpanse(육각 타일 문명 인크리멘탈 게임) 게임 서버. 수업에�
 - API는 `src/main.py`에 둔다. 클라이언트(Unity, `Esyurin/Hexpanse`)가 쓰는 주소와 응답 JSON 키를 바꿀 때는 클라이언트도 함께 고친다.
 - 공통 설정과 Supabase 연결 코드는 `src/core/`에 둔다. 환경 변수 이름은 `.env.example`에 남기고 실제 키가 든 `.env`는 커밋하지 않는다.
 - 서버는 프로젝트 루트에서 `uv run uvicorn src.main:app --reload`로 켠다.
+- 테스트는 `uv run pytest`로 실행한다. 가짜 인증 클라이언트를 쓰므로 Supabase에 요청하지 않는다.
+- 인증 오류의 상태 코드와 `code`는 `src/core/auth_errors.py`에서만 정한다. 클라이언트의 `AuthErrorParser`가 같은 `code`를 읽는다.
 - Web 빌드(itch.io)가 호출하므로 CORS 설정을 지우지 않는다.
