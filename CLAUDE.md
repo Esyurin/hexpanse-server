@@ -8,4 +8,5 @@ Hexpanse(육각 타일 문명 인크리멘탈 게임) 게임 서버. 수업에�
 - 서버는 프로젝트 루트에서 `uv run uvicorn src.main:app --reload`로 켠다.
 - 테스트는 `uv run pytest`로 실행한다. 가짜 인증 클라이언트를 쓰므로 Supabase에 요청하지 않는다.
 - 인증 오류의 상태 코드와 `code`는 `src/core/auth_errors.py`에서만 정한다. 클라이언트의 `AuthErrorParser`가 같은 `code`를 읽는다.
+- 데이터베이스 요청은 `src/core/database_errors.py`의 `execute_query`로 실행한다. 일시 오류는 503, 나머지는 500으로 응답하고 원래 오류는 로그에만 남긴다.
 - Web 빌드(itch.io)가 호출하므로 CORS 설정을 지우지 않는다.

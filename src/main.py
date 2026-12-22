@@ -10,6 +10,8 @@ from supabase_auth.errors import AuthError
 
 from src.core.auth_errors import login_rejection, session_rejection, signup_rejection, to_http_exception
 from src.core.config import settings
+from src.core.database_errors import execute_query
+from src.core.player_data import load_or_create_player_row
 from src.core.supabase import make_admin_client, make_supabase_client
 
 app = FastAPI()
@@ -137,23 +139,10 @@ def tables():
     return {"version": DESIGN_TABLES_VERSION, "tables": data}
 
 
-# GET /player 요청에 저장된 진행 데이터와 서버 기준 오프라인 경과 초를 돌려준다
+# GET /player 요청에 저장된 진행 데이터와 서버 기준 오프라인 경과 초를 돌려준다. 저장한 적이 없으면 시드를 발급한다
 @app.get("/player")
 def get_player(user=Depends(get_current_user)):
-    client = make_admin_client()
-
-    result = (
-        client.table("player_data")
-        .select("data,updated_at")
-        .eq("user_id", user["user_id"])
-        .execute()
-    )
-
-    # 아직 저장한 적이 없으면 빈 데이터와 0초를 돌려준다
-    if not result.data:
-        return {"data": {}, "offline_seconds": 0}
-
-    row = result.data[0]
+    row = load_or_create_player_row(make_admin_client(), user["user_id"])
     updated_at = datetime.fromisoformat(row["updated_at"])
     # 클라이언트 시계가 아니라 서버 시각으로 계산해 시간 조작을 막는다
     offline_seconds = max(0, int((datetime.now(timezone.utc) - updated_at).total_seconds()))
@@ -166,14 +155,16 @@ def get_player(user=Depends(get_current_user)):
 def save_player(player_data: dict, user=Depends(get_current_user)):
     client = make_admin_client()
 
-    client.table("player_data").upsert(
-        {
-            "user_id": user["user_id"],
-            "data": player_data,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-        },
-        on_conflict="user_id",
-    ).execute()
+    execute_query(
+        client.table("player_data").upsert(
+            {
+                "user_id": user["user_id"],
+                "data": player_data,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            on_conflict="user_id",
+        )
+    )
 
     return {"result": True}
 
