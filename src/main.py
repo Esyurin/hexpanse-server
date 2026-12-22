@@ -11,6 +11,7 @@ from supabase_auth.errors import AuthError
 from src.core.auth_errors import login_rejection, session_rejection, signup_rejection, to_http_exception
 from src.core.config import settings
 from src.core.database_errors import execute_query
+from src.core.design_tables import DESIGN_TABLES_VERSION, fetch_design_tables
 from src.core.player_data import load_or_create_player_row
 from src.core.supabase import make_admin_client, make_supabase_client
 
@@ -119,24 +120,10 @@ def get_current_user(credentials=Depends(bearer_scheme)):
     return {"user_id": result.user.id, "email": result.user.email}
 
 
-# 기획 데이터 테이블 목록. 응답 키 → Supabase 테이블 이름.
-# 경제·성장 밸런스 설계서가 확정되면 테이블을 만들고 여기에 추가한다.
-DESIGN_TABLES: dict[str, str] = {}
-
-# 기획 데이터를 바꾸면 올린다. 클라이언트가 캐시를 비교할 때 쓴다.
-DESIGN_TABLES_VERSION = 1
-
-
-# GET /tables 요청에 모든 기획 데이터를 한 번에 돌려준다 (테이블마다 요청하지 않는다)
+# GET /tables 요청에 모든 기획 데이터를 한 번에 돌려준다 (테이블마다 요청하지 않는다). 비밀이 아니라서 로그인은 필요 없다
 @app.get("/tables")
 def tables():
-    client = make_supabase_client()
-
-    data = {}
-    for key, table_name in DESIGN_TABLES.items():
-        data[key] = client.table(table_name).select("*").execute().data
-
-    return {"version": DESIGN_TABLES_VERSION, "tables": data}
+    return {"version": DESIGN_TABLES_VERSION, "tables": fetch_design_tables(make_admin_client())}
 
 
 # GET /player 요청에 저장된 진행 데이터와 서버 기준 오프라인 경과 초를 돌려준다. 저장한 적이 없으면 시드를 발급한다

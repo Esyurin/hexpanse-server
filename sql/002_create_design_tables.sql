@@ -1,0 +1,91 @@
+-- 기획 데이터 4개 테이블을 만들고 노션 「경제·성장 밸런스 설계서」의 확정 수치를 넣는다.
+-- 다시 실행하면 네 테이블을 비우고 이 파일의 값으로 되돌린다. Supabase에서만 고친 값은 사라진다.
+-- 클라이언트는 GET /tables로만 받으므로 RLS를 켜고 정책을 두지 않는다.
+
+begin;
+
+create table if not exists public.constants (
+    key   text primary key,
+    value double precision not null
+);
+
+create table if not exists public.facilities (
+    id           text primary key,
+    base_cost    double precision not null,
+    cost_rate    double precision not null,
+    effect_value double precision not null,
+    adj_value    double precision not null
+);
+
+create table if not exists public.resource_levels (
+    tier   integer not null,
+    level  integer not null,
+    cost   double precision not null,
+    income double precision not null,
+    primary key (tier, level)
+);
+
+-- max_ring이 null이면 상한이 없다
+create table if not exists public.resource_spawns (
+    min_ring   integer not null,
+    max_ring   integer,
+    tier       integer not null,
+    chance     double precision not null,
+    guaranteed integer not null,
+    primary key (min_ring, tier)
+);
+
+alter table public.constants enable row level security;
+alter table public.facilities enable row level security;
+alter table public.resource_levels enable row level security;
+alter table public.resource_spawns enable row level security;
+
+-- RLS를 우회하는 것과 테이블 권한은 별개라서, 서버의 비밀 키가 읽을 권한을 명시한다
+grant select on public.constants, public.facilities, public.resource_levels, public.resource_spawns to service_role;
+
+delete from public.constants;
+delete from public.facilities;
+delete from public.resource_levels;
+delete from public.resource_spawns;
+
+insert into public.constants (key, value) values
+    ('start_radius', 4),
+    ('population_per_click', 1),
+    ('income_per_population', 0.02),
+    ('expansion_population_base', 20),
+    ('expansion_population_exponent', 1.9),
+    ('offline_max_hours', 8),
+    ('offline_efficiency', 1),
+    ('milestone_tiles_1', 25),
+    ('milestone_tiles_2', 50),
+    ('milestone_tiles_3', 100);
+
+-- effect_value: 농장 초당 인구, 신전 클릭당 인구, 시장 돈 수입에 더하는 비율, 광산 이웃 자원 수입에 더하는 비율
+-- adj_value: 농장 인접 농장 1개당 더하는 비율, 신전 수도 인접 배수, 시장 인접한 개발된 자원 1개당 더하는 값, 광산 쓰지 않음
+insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value) values
+    ('farm',   100, 1.5, 1,    0.25),
+    ('temple', 200, 1.5, 1,    2),
+    ('market', 400, 1.5, 0.25, 0.05),
+    ('mine',   600, 1.5, 0.5,  0);
+
+insert into public.resource_levels (tier, level, cost, income) values
+    (1, 1, 80,    1),
+    (1, 2, 320,   3),
+    (1, 3, 1280,  9),
+    (2, 1, 320,   4),
+    (2, 2, 1280,  12),
+    (2, 3, 5120,  36),
+    (3, 1, 1200,  15),
+    (3, 2, 4800,  45),
+    (3, 3, 19200, 135);
+
+-- 심사가 시작된 뒤에는 바꾸지 않는다. 이미 만든 지도의 자원 위치가 달라진다
+insert into public.resource_spawns (min_ring, max_ring, tier, chance, guaranteed) values
+    (1, 1,    1, 0.15, 1),
+    (2, 3,    1, 0.15, 0),
+    (3, 3,    2, 0.10, 0),
+    (4, null, 1, 0.14, 0),
+    (4, null, 2, 0.10, 0),
+    (4, null, 3, 0.05, 0);
+
+commit;
