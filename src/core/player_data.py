@@ -2,22 +2,21 @@ import random
 from datetime import datetime, timezone
 
 from src.core.database_errors import execute_query
+from src.core.design_tables import fetch_start_radius
 
 # 저장 데이터가 없는 계정에 시드를 발급하고 초기 데이터를 만든다.
 
 INT32_MIN = -(2**31)
 INT32_MAX = 2**31 - 1
 SAVE_VERSION = 1
-# 클라이언트 MapBootstrap의 시작 반지름과 같아야 한다
-START_RADIUS = 4
 
 
-def create_initial_data() -> dict:
+def create_initial_data(start_radius: int) -> dict:
     return {
         "save_version": SAVE_VERSION,
         "population": 0,
         "money": 0,
-        "map": {"seed": random.randint(INT32_MIN, INT32_MAX), "radius": START_RADIUS},
+        "map": {"seed": random.randint(INT32_MIN, INT32_MAX), "radius": start_radius},
         "owned_tiles": [{"q": 0, "r": 0}],
         "resources": [],
         "facilities": [],
@@ -35,7 +34,7 @@ def load_or_create_player_row(client, user_id: str) -> dict:
     if row is not None and row["data"] != {}:
         return row
 
-    values = {"data": create_initial_data(), "updated_at": datetime.now(timezone.utc).isoformat()}
+    values = {"data": create_initial_data(fetch_start_radius(client)), "updated_at": datetime.now(timezone.utc).isoformat()}
     table = client.table("player_data")
     if row is None:
         execute_query(table.upsert({"user_id": user_id, **values}, on_conflict="user_id", ignore_duplicates=True))

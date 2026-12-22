@@ -43,16 +43,23 @@ class FakeQuery:
 class FakeDatabase:
     """player_data의 한 줄을 메모리에 담는다."""
 
-    def __init__(self, row=None, error=None):
+    def __init__(self, row=None, error=None, constants=({"value": 4},)):
         self.row = row
+        self.constants = list(constants)
         self.error = error
         self.operations = []
         # 첫 읽기가 끝난 직후에 다른 요청이 저장한 상황을 만든다
         self.row_saved_after_first_read = None
 
     def table(self, name):
+        if name == "constants":
+            return SimpleNamespace(select=self.select_constant)
         assert name == "player_data"
         return self
+
+    def select_constant(self, columns):
+        assert columns == "value"
+        return FakeQuery(self, "select constant")
 
     def select(self, _):
         return FakeQuery(self, "select")
@@ -68,6 +75,9 @@ class FakeDatabase:
         self.operations.append(query._operation)
         if self.error is not None:
             raise self.error
+        if query._operation == "select constant":
+            assert query._filters == {"key": "start_radius"}
+            return self.constants
         if query._operation == "select":
             assert query._filters == {"user_id": USER_ID}
             found = [copy.deepcopy(self.row)] if self.row is not None else []
@@ -138,6 +148,25 @@ def test_simultaneous_first_requests_share_seed(use_database, first_row):
 
     assert response.json()["data"] == saved["data"]
     assert database.row == saved
+
+
+@pytest.mark.parametrize("first_row", [None, row({})])
+@pytest.mark.parametrize("value", [5, 5.0])
+def test_first_request_uses_designed_start_radius(use_database, first_row, value):
+    database = FakeDatabase(first_row, constants=[{"value": value}])
+
+    radius = get_player(use_database(database)).json()["data"]["map"]["radius"]
+
+    assert radius == 5 and isinstance(radius, int)
+
+
+@pytest.mark.parametrize("first_row", [None, row({})])
+@pytest.mark.parametrize("constants", [[], [{"value": 4.5}], [{"value": 0}], [{"value": None}]])
+def test_invalid_start_radius_does_not_create_data(use_database, first_row, constants):
+    database = FakeDatabase(copy.deepcopy(first_row), constants=constants)
+
+    assert_error(get_player(use_database(database)), 500, "database_error")
+    assert database.row == first_row
 
 
 def test_saved_data_is_returned_unchanged(use_database):

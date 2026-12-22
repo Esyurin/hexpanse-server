@@ -36,6 +36,11 @@ def unavailable_error() -> HTTPException:
     )
 
 
+# 처리하지 않은 500에는 CORS 헤더가 붙지 않아 Web 빌드가 연결 실패로 오해하므로 직접 응답한다
+def internal_error() -> HTTPException:
+    return HTTPException(status_code=500, detail=error_detail("database_error", "데이터를 처리하지 못했습니다."))
+
+
 # 쿼리를 실행한다. 원래 오류는 로그에만 남기고 응답에는 넣지 않는다
 def execute_query(query):
     try:
@@ -49,8 +54,4 @@ def execute_query(query):
         if is_temporary(error):
             raise unavailable_error() from error
 
-        # 처리하지 않은 500에는 CORS 헤더가 붙지 않아 Web 빌드가 연결 실패로 오해하므로 직접 응답한다
-        raise HTTPException(
-            status_code=500,
-            detail=error_detail("database_error", "데이터를 처리하지 못했습니다."),
-        ) from error
+        raise internal_error() from error
