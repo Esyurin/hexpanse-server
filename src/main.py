@@ -12,7 +12,7 @@ from src.core.auth_errors import login_rejection, session_rejection, signup_reje
 from src.core.config import settings
 from src.core.database_errors import execute_query
 from src.core.design_tables import DESIGN_TABLES_VERSION, fetch_design_tables
-from src.core.player_data import load_or_create_player_row
+from src.core.player_data import load_or_create_player_row, reset_player_row
 from src.core.supabase import make_admin_client, make_supabase_client
 
 app = FastAPI()
@@ -121,9 +121,10 @@ def get_current_user(credentials=Depends(bearer_scheme)):
 
 
 # GET /tables 요청에 모든 기획 데이터를 한 번에 돌려준다 (테이블마다 요청하지 않는다). 비밀이 아니라서 로그인은 필요 없다
+# schema를 보내지 않는 이전 빌드는 모르는 시설이 있으면 시작하지 못하므로 처음의 시설 4종만 준다
 @app.get("/tables")
-def tables():
-    return {"version": DESIGN_TABLES_VERSION, "tables": fetch_design_tables(make_admin_client())}
+def tables(schema: int = 1):
+    return {"version": DESIGN_TABLES_VERSION, "tables": fetch_design_tables(make_admin_client(), schema)}
 
 
 # GET /player 요청에 저장된 진행 데이터와 서버 기준 오프라인 경과 초를 돌려준다. 저장한 적이 없으면 시드를 발급한다
@@ -152,6 +153,14 @@ def save_player(player_data: dict, user=Depends(get_current_user)):
             on_conflict="user_id",
         )
     )
+
+    return {"result": True}
+
+
+# POST /player/reset 요청이 오면 진행을 모두 지우고 새 지도로 처음부터 시작하게 한다
+@app.post("/player/reset")
+def reset_player(user=Depends(get_current_user)):
+    reset_player_row(make_admin_client(), user["user_id"])
 
     return {"result": True}
 

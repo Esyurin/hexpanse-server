@@ -7,7 +7,7 @@ from src.core.database_errors import execute_query, internal_error
 logger = logging.getLogger(__name__)
 
 # 기획 데이터를 바꾸면 올린다. 기록용이라 클라이언트는 읽지 않는다
-DESIGN_TABLES_VERSION = 6
+DESIGN_TABLES_VERSION = 7
 
 # 테이블 이름(응답 키와 같다) → 정렬할 열(기본 키)
 DESIGN_TABLE_SORT_COLUMNS: dict[str, tuple[str, ...]] = {
@@ -17,14 +17,27 @@ DESIGN_TABLE_SORT_COLUMNS: dict[str, tuple[str, ...]] = {
     "resource_spawns": ("min_ring", "tier"),
 }
 
+# 시설마다 필요한 자원이 다른 형식. 이 형식부터 facility_costs와 모든 시설을 준다
+FACILITY_COSTS_SCHEMA = 2
+FACILITY_COSTS_TABLE = "facility_costs"
+FACILITY_COSTS_SORT_COLUMNS = ("facility_id", "material")
+FIRST_SCHEMA_FACILITY_IDS = {"farm", "temple", "market", "mine"}
 
-def fetch_design_tables(client) -> dict[str, list[dict]]:
+
+def fetch_design_tables(client, schema: int) -> dict[str, list[dict]]:
+    sort_columns_by_table = dict(DESIGN_TABLE_SORT_COLUMNS)
+    if schema >= FACILITY_COSTS_SCHEMA:
+        sort_columns_by_table[FACILITY_COSTS_TABLE] = FACILITY_COSTS_SORT_COLUMNS
+
     tables = {}
-    for table_name, sort_columns in DESIGN_TABLE_SORT_COLUMNS.items():
+    for table_name, sort_columns in sort_columns_by_table.items():
         query = client.table(table_name).select("*")
         for column in sort_columns:
             query = query.order(column)
         tables[table_name] = execute_query(query).data
+
+    if schema < FACILITY_COSTS_SCHEMA:
+        tables["facilities"] = [row for row in tables["facilities"] if row["id"] in FIRST_SCHEMA_FACILITY_IDS]
 
     return tables
 

@@ -191,6 +191,30 @@ def test_save_overwrites_data(use_database):
     assert database.row["data"] == {"save_version": 1}
 
 
+def reset_player(http):
+    return http.post("/player/reset", headers=HEADERS)
+
+
+@pytest.mark.parametrize("first_row", [None, row({"save_version": 1, "population": 1, "map": {"seed": 7, "radius": 9}})])
+def test_reset_starts_over_with_new_seed(use_database, monkeypatch, first_row):
+    monkeypatch.setattr("src.core.player_data.random.randint", lambda minimum, maximum: 8)
+    database = FakeDatabase(first_row)
+    http = use_database(database)
+
+    assert reset_player(http).json() == {"result": True}
+
+    assert get_player(http).json()["data"] == {**INITIAL_DATA_WITHOUT_SEED, "map": {"seed": 8, "radius": 4}}
+    assert get_player(http).json()["offline_seconds"] < 60
+
+
+def test_reset_keeps_data_when_start_radius_is_invalid(use_database):
+    saved = row({"save_version": 1, "population": 1})
+    database = FakeDatabase(copy.deepcopy(saved), constants=[])
+
+    assert_error(reset_player(use_database(database)), 500, "database_error")
+    assert database.row == saved
+
+
 def database_error(code):
     return APIError({"message": ORIGINAL_MESSAGE, "code": code, "details": ORIGINAL_MESSAGE})
 
@@ -219,12 +243,12 @@ def assert_error(response, status, code):
     ],
     ids=lambda error: getattr(error, "code", type(error).__name__) or "no code",
 )
-@pytest.mark.parametrize("send", [get_player, save_player])
+@pytest.mark.parametrize("send", [get_player, save_player, reset_player])
 def test_temporary_database_error(use_database, send, error):
     assert_error(send(use_database(FakeDatabase(error=error))), 503, "database_unavailable")
 
 
 @pytest.mark.parametrize("code", ["PGRST205", "23503", "42501", "401", "530"])
-@pytest.mark.parametrize("send", [get_player, save_player])
+@pytest.mark.parametrize("send", [get_player, save_player, reset_player])
 def test_other_database_error(use_database, send, code):
     assert_error(send(use_database(FakeDatabase(error=database_error(code)))), 500, "database_error")

@@ -8,13 +8,15 @@ from tests.test_player import assert_error, database_error, httpx
 
 ROWS = {
     "constants": [{"key": "start_radius", "value": 4}],
-    "facilities": [{"id": "farm", "base_cost": 100}],
+    "facilities": [{"id": "farm", "base_cost": 100}, {"id": "quarry", "base_cost": 300}],
+    "facility_costs": [{"facility_id": "quarry", "material": "wood", "amount": 30}],
     "resource_levels": [{"tier": 1, "level": 1, "cost": 80}],
     "resource_spawns": [{"min_ring": 4, "max_ring": None, "tier": 1}],
 }
 PRIMARY_KEYS = {
     "constants": ["key"],
     "facilities": ["id"],
+    "facility_costs": ["facility_id", "material"],
     "resource_levels": ["tier", "level"],
     "resource_spawns": ["min_ring", "tier"],
 }
@@ -50,23 +52,35 @@ class FakeDesignQuery:
         return SimpleNamespace(data=ROWS[self._name])
 
 
-def get_tables(monkeypatch, database):
+def get_tables(monkeypatch, database, query=""):
     def fail():
         raise AssertionError("공개 키로 읽으면 RLS 때문에 빈 목록이 온다")
 
     monkeypatch.setattr(main, "make_supabase_client", fail)
     monkeypatch.setattr(main, "make_admin_client", lambda: database)
-    return TestClient(main.app).get("/tables", headers=HEADERS)
+    return TestClient(main.app).get(f"/tables{query}", headers=HEADERS)
 
 
 def test_tables_returns_all_rows_without_login(monkeypatch):
     database = FakeDesignDatabase()
 
-    response = get_tables(monkeypatch, database)
+    response = get_tables(monkeypatch, database, "?schema=2")
 
     assert response.status_code == 200
-    assert response.json() == {"version": 6, "tables": ROWS}
+    assert response.json() == {"version": 7, "tables": ROWS}
     assert database.sort_columns == PRIMARY_KEYS
+
+
+@pytest.mark.parametrize("query", ["", "?schema=1"])
+def test_first_schema_hides_new_facilities(monkeypatch, query):
+    database = FakeDesignDatabase()
+
+    tables = get_tables(monkeypatch, database, query).json()["tables"]
+
+    assert set(tables) == set(ROWS) - {"facility_costs"}
+    assert tables["facilities"] == [{"id": "farm", "base_cost": 100}]
+    # 새 테이블을 만들기 전에 배포해도 이전 빌드가 동작한다
+    assert "facility_costs" not in database.sort_columns
 
 
 @pytest.mark.parametrize("error", [httpx.ConnectError("x"), database_error("57014"), database_error("PGRST000")])

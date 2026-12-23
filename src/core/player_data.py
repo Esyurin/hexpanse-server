@@ -47,3 +47,9 @@ def load_or_create_player_row(client, user_id: str) -> dict:
 
     # 동시에 온 요청이 먼저 저장했을 수 있으므로 저장된 값을 돌려준다
     return fetch_player_row(client, user_id)
+
+
+# 진행을 지우고 새 시드의 초기 데이터로 덮어쓴다. 되돌릴 수 없다
+def reset_player_row(client, user_id: str) -> None:
+    values = {"data": create_initial_data(fetch_start_radius(client)), "updated_at": datetime.now(timezone.utc).isoformat()}
+    execute_query(client.table("player_data").upsert({"user_id": user_id, **values}, on_conflict="user_id"))

@@ -27,6 +27,14 @@ alter table public.facilities add column if not exists wheat_cost double precisi
 alter table public.facilities add column if not exists material_output double precision not null default 0;
 alter table public.facilities add column if not exists terrain_bonus double precision not null default 0;
 
+-- 시설을 지을 때 돈과 함께 쓰는 자원. facilities.wheat_cost는 시설이 4종이던 이전 빌드만 쓴다
+create table if not exists public.facility_costs (
+    facility_id text not null,
+    material    text not null,
+    amount      double precision not null,
+    primary key (facility_id, material)
+);
+
 create table if not exists public.resource_levels (
     tier   integer not null,
     level  integer not null,
@@ -47,14 +55,16 @@ create table if not exists public.resource_spawns (
 
 alter table public.constants enable row level security;
 alter table public.facilities enable row level security;
+alter table public.facility_costs enable row level security;
 alter table public.resource_levels enable row level security;
 alter table public.resource_spawns enable row level security;
 
 -- RLS를 우회하는 것과 테이블 권한은 별개라서, 서버의 비밀 키가 읽을 권한을 명시한다
-grant select on public.constants, public.facilities, public.resource_levels, public.resource_spawns to service_role;
+grant select on public.constants, public.facilities, public.facility_costs, public.resource_levels, public.resource_spawns to service_role;
 
 delete from public.constants;
 delete from public.facilities;
+delete from public.facility_costs;
 delete from public.resource_levels;
 delete from public.resource_spawns;
 
@@ -70,6 +80,9 @@ insert into public.constants (key, value) values
     ('capital_iron_start_level', 5),
     ('capital_iron_base_cost', 30),
     ('capital_iron_cost_rate', 2),
+    ('capital_knowledge_start_level', 9),
+    ('capital_knowledge_base_cost', 60),
+    ('capital_knowledge_cost_rate', 2),
     ('terrain_mountain_threshold', 0.68),
     ('terrain_river_half_width', 0.06),
     ('event_interval_seconds', 60),
@@ -84,17 +97,42 @@ insert into public.constants (key, value) values
     ('milestone_tiles_2', 50),
     ('milestone_tiles_3', 100);
 
--- effect_value: 농장 초당 인구, 신전 클릭당 인구, 시장 돈 수입에 더하는 비율, 광산 이웃 자원 수입에 더하는 비율
--- adj_value: 농장 인접 농장 1개당 더하는 비율, 신전 수도 인접 배수, 시장 인접한 개발된 자원 1개당 더하는 값, 광산 쓰지 않음
+-- effect_value: 농장·어장·목장·도서관 초당 인구, 신전 클릭당 인구, 시장·대장간 돈 수입에 더하는 비율, 광산 이웃 자원 수입에 더하는 비율. 벌목장과 채석장은 쓰지 않는다
+-- adj_value: 신전 수도 인접 배수, 시장 인접한 개발된 자원 1개당 더하는 값. 나머지는 이웃 1개당 효과와 생산에 더하는 비율이고
+--            농장과 목장은 농장, 벌목장은 나무, 대장간은 광산, 도서관은 신전을 센다. 광산, 채석장, 어장은 쓰지 않는다
 -- unlock_level: 지을 수 있는 가장 낮은 수도 레벨
--- wheat_cost: 돈과 함께 쓰는 밀. 돈과 같은 cost_rate로 늘어난다. 농장은 0이어야 한다
--- material_output: 하나가 1초에 만드는 양. 농장은 밀, 광산은 철이고 나머지는 쓰지 않는다
--- terrain_bonus: 농장은 강, 광산은 산 위에 지으면 효과와 생산에 더하는 비율. 나머지는 쓰지 않는다
+-- wheat_cost: 시설이 4종이던 이전 빌드가 쓰는 밀 비용. 지금 빌드는 facility_costs를 쓴다
+-- material_output: 하나가 1초에 만드는 자원의 양. 신전과 시장은 쓰지 않는다
+-- terrain_bonus: 농장과 어장은 강, 광산과 채석장은 산 위에 지으면 효과와 생산에 더하는 비율. 나머지는 쓰지 않는다
 insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value, unlock_level, wheat_cost, material_output, terrain_bonus) values
-    ('farm',   100, 1.5, 1,    0.25, 1, 0,  1, 0.5),
-    ('temple', 200, 1.5, 1,    2,    2, 30, 0, 0),
-    ('market', 400, 1.5, 0.25, 0.05, 3, 60, 0, 0),
-    ('mine',   600, 1.5, 0.5,  0,    4, 90, 1, 1);
+    ('farm',       100,  1.5, 1,    0.25, 1, 0,  1, 0.5),
+    ('lumberyard', 150,  1.5, 0,    0.25, 2, 0,  1, 0),
+    ('temple',     200,  1.5, 1,    2,    2, 30, 0, 0),
+    ('quarry',     300,  1.5, 0,    0,    3, 0,  1, 1),
+    ('market',     400,  1.5, 0.25, 0.05, 3, 60, 0, 0),
+    ('mine',       600,  1.5, 0.5,  0,    4, 90, 1, 1),
+    ('fishery',    900,  1.5, 5,    0,    5, 0,  1, 0.5),
+    ('ranch',      1800, 1.5, 3,    0.25, 6, 0,  1, 0),
+    ('smithy',     3500, 1.5, 0.05, 0.25, 7, 0,  1, 0),
+    ('library',    7500, 1.5, 5,    0.25, 8, 0,  1, 0);
+
+-- 돈과 같은 cost_rate로 늘어난다. 시설마다 자원의 조합이 달라야 하고, 농장은 자원을 쓰지 않으며, 스스로 만드는 자원은 쓸 수 없다
+insert into public.facility_costs (facility_id, material, amount) values
+    ('lumberyard', 'wheat',   20),
+    ('temple',     'wood',    30),
+    ('quarry',     'wheat',   30),
+    ('quarry',     'wood',    30),
+    ('market',     'wood',    40),
+    ('market',     'stone',   20),
+    ('mine',       'stone',   60),
+    ('fishery',    'wood',    60),
+    ('fishery',    'iron',    20),
+    ('ranch',      'wheat',   200),
+    ('ranch',      'fish',    60),
+    ('smithy',     'stone',   200),
+    ('smithy',     'iron',    100),
+    ('library',    'leather', 120),
+    ('library',    'tools',   80);
 
 insert into public.resource_levels (tier, level, cost, income) values
     (1, 1, 80,    1),
