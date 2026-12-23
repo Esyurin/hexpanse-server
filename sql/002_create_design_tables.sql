@@ -73,6 +73,7 @@ delete from public.resource_spawns;
 -- influence_defense_rate: 빼앗기지 않으려고 버틸 때 그 타일 자신의 영향력을 더하는 비율
 -- facility_refund_rate: 시설을 팔 때 마지막으로 낸 비용에서 돌려받는 비율
 -- rival_*: 다른 국가의 수, 내 수도와의 거리, 타일 하나를 얻는 간격, 스스로 넓히는 한도, 타일마다의 영향력
+-- defense_*: 빼앗기고 있는 타일을 지키는 데 필요한 클릭 수와, 지킨 뒤 빼앗기지 않는 시간
 insert into public.constants (key, value) values
     ('start_radius', 4),
     ('population_per_click', 1),
@@ -92,6 +93,8 @@ insert into public.constants (key, value) values
     ('rival_claim_seconds', 30),
     ('rival_max_tiles', 90),
     ('rival_influence_per_tile', 1.2),
+    ('defense_click_count', 100),
+    ('defense_hold_seconds', 300),
     ('capital_base_cost', 150),
     ('capital_cost_rate', 2.5),
     ('capital_population_bonus', 0.1),
