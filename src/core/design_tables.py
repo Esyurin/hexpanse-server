@@ -7,7 +7,7 @@ from src.core.database_errors import execute_query, internal_error
 logger = logging.getLogger(__name__)
 
 # 기획 데이터를 바꾸면 올린다. 기록용이라 클라이언트는 읽지 않는다
-DESIGN_TABLES_VERSION = 2
+DESIGN_TABLES_VERSION = 3
 
 # 테이블 이름(응답 키와 같다) → 정렬할 열(기본 키)
 DESIGN_TABLE_SORT_COLUMNS: dict[str, tuple[str, ...]] = {
