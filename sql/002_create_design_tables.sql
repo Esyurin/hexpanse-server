@@ -74,6 +74,8 @@ delete from public.resource_spawns;
 -- facility_refund_rate: 시설을 팔 때 마지막으로 낸 비용에서 돌려받는 비율
 -- rival_*: 다른 국가의 수, 내 수도와의 거리, 타일 하나를 얻는 간격, 스스로 넓히는 한도, 타일마다의 영향력
 -- defense_*: 빼앗기고 있는 타일을 지키는 데 필요한 클릭 수와, 지킨 뒤 빼앗기지 않는 시간
+-- capital_(자원)_*: 수도를 올릴 때 돈과 함께 쓰는 자원. start_level로 올릴 때부터 다음 자원의 start_level 전까지 그 자원만 쓰고, 레벨마다 cost_rate를 곱한다.
+--   이전 빌드는 iron과 knowledge만 읽고 다음 자원이 시작한 뒤에도 계속 쓴다
 insert into public.constants (key, value) values
     ('start_radius', 4),
     ('population_per_click', 1),
@@ -98,6 +100,24 @@ insert into public.constants (key, value) values
     ('capital_base_cost', 150),
     ('capital_cost_rate', 2.5),
     ('capital_population_bonus', 0.1),
+    ('capital_wheat_start_level', 2),
+    ('capital_wheat_base_cost', 20),
+    ('capital_wheat_cost_rate', 2),
+    ('capital_wood_start_level', 3),
+    ('capital_wood_base_cost', 20),
+    ('capital_wood_cost_rate', 2),
+    ('capital_stone_start_level', 4),
+    ('capital_stone_base_cost', 30),
+    ('capital_stone_cost_rate', 2),
+    ('capital_fish_start_level', 6),
+    ('capital_fish_base_cost', 60),
+    ('capital_fish_cost_rate', 2),
+    ('capital_leather_start_level', 7),
+    ('capital_leather_base_cost', 90),
+    ('capital_leather_cost_rate', 2),
+    ('capital_tools_start_level', 8),
+    ('capital_tools_base_cost', 120),
+    ('capital_tools_cost_rate', 2),
     ('capital_iron_start_level', 5),
     ('capital_iron_base_cost', 30),
     ('capital_iron_cost_rate', 2),
