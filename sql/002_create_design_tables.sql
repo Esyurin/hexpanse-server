@@ -121,6 +121,7 @@ insert into public.constants (key, value) values
 -- effect_value: 농장·어장·목장·도서관 초당 인구, 신전 클릭당 인구, 시장·대장간 돈 수입에 더하는 비율, 광산 이웃 자원 수입에 더하는 비율. 벌목장과 채석장은 쓰지 않는다
 -- adj_value: 신전 수도 인접 배수, 시장 인접한 개발된 자원 1개당 더하는 값. 나머지는 이웃 1개당 효과와 생산에 더하는 비율이고
 --            농장과 목장은 농장, 벌목장은 나무, 대장간은 광산, 도서관은 신전을 센다. 광산, 채석장, 어장은 쓰지 않는다
+-- 요새, 등대, 피라미드는 종류마다 하나만 짓는 특수 시설이다. effect_value는 범위 안의 내 타일마다 더하는 영향력, adj_value는 범위(칸)이고 0이면 영토 전체다
 -- unlock_level: 지을 수 있는 가장 낮은 수도 레벨
 -- wheat_cost: 시설이 4종이던 이전 빌드가 쓰는 밀 비용. 지금 빌드는 facility_costs를 쓴다
 -- material_output: 하나가 1초에 만드는 자원의 양. 신전과 시장은 쓰지 않는다
@@ -135,7 +136,10 @@ insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value
     ('fishery',    900,  1.5, 5,    0,    5, 0,  1, 0.5),
     ('ranch',      1800, 1.5, 3,    0.25, 6, 0,  1, 0),
     ('smithy',     3500, 1.5, 0.05, 0.25, 7, 0,  1, 0),
-    ('library',    7500, 1.5, 5,    0.25, 8, 0,  1, 0);
+    ('library',    7500, 1.5, 5,    0.25, 8, 0,  1, 0),
+    ('fortress',   30000,  1, 2,   1, 7,  0, 0, 0),
+    ('lighthouse', 120000, 1, 1,   3, 9,  0, 0, 0),
+    ('pyramid',    500000, 1, 0.5, 0, 11, 0, 0, 0);
 
 -- 돈과 같은 cost_rate로 늘어난다. 시설마다 자원의 조합이 달라야 하고, 농장은 자원을 쓰지 않으며, 스스로 만드는 자원은 쓸 수 없다
 insert into public.facility_costs (facility_id, material, amount) values
@@ -153,7 +157,14 @@ insert into public.facility_costs (facility_id, material, amount) values
     ('smithy',     'stone',   200),
     ('smithy',     'iron',    100),
     ('library',    'leather', 120),
-    ('library',    'tools',   80);
+    ('library',    'tools',   80),
+    ('fortress',   'wood',    300),
+    ('fortress',   'stone',   300),
+    ('fortress',   'iron',    150),
+    ('lighthouse', 'wood',    600),
+    ('lighthouse', 'knowledge', 150),
+    ('pyramid',    'stone',   1500),
+    ('pyramid',    'knowledge', 300);
 
 insert into public.resource_levels (tier, level, cost, income) values
     (1, 1, 80,    1),

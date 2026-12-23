@@ -121,7 +121,7 @@ def get_current_user(credentials=Depends(bearer_scheme)):
 
 
 # GET /tables 요청에 모든 기획 데이터를 한 번에 돌려준다 (테이블마다 요청하지 않는다). 비밀이 아니라서 로그인은 필요 없다
-# schema를 보내지 않는 이전 빌드는 모르는 시설이 있으면 시작하지 못하므로 처음의 시설 4종만 준다
+# schema를 보내지 않는 이전 빌드는 모르는 시설이 있으면 시작하지 못하므로 처음의 시설 4종만 준다. schema=2에는 특수 시설을 뺀다
 @app.get("/tables")
 def tables(schema: int = 1):
     return {"version": DESIGN_TABLES_VERSION, "tables": fetch_design_tables(make_admin_client(), schema)}

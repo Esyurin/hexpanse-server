@@ -7,7 +7,7 @@ from src.core.database_errors import execute_query, internal_error
 logger = logging.getLogger(__name__)
 
 # 기획 데이터를 바꾸면 올린다. 기록용이라 클라이언트는 읽지 않는다
-DESIGN_TABLES_VERSION = 11
+DESIGN_TABLES_VERSION = 12
 
 # 테이블 이름(응답 키와 같다) → 정렬할 열(기본 키)
 DESIGN_TABLE_SORT_COLUMNS: dict[str, tuple[str, ...]] = {
@@ -17,11 +17,15 @@ DESIGN_TABLE_SORT_COLUMNS: dict[str, tuple[str, ...]] = {
     "resource_spawns": ("min_ring", "tier"),
 }
 
-# 시설마다 필요한 자원이 다른 형식. 이 형식부터 facility_costs와 모든 시설을 준다
+# 시설마다 필요한 자원이 다른 형식. 이 형식부터 facility_costs를 준다
 FACILITY_COSTS_SCHEMA = 2
 FACILITY_COSTS_TABLE = "facility_costs"
 FACILITY_COSTS_SORT_COLUMNS = ("facility_id", "material")
 FIRST_SCHEMA_FACILITY_IDS = {"farm", "temple", "market", "mine"}
+
+# 영향력을 올리는 특수 시설이 있는 형식
+SPECIAL_FACILITIES_SCHEMA = 3
+SPECIAL_FACILITY_IDS = {"fortress", "lighthouse", "pyramid"}
 
 
 def fetch_design_tables(client, schema: int) -> dict[str, list[dict]]:
@@ -38,6 +42,10 @@ def fetch_design_tables(client, schema: int) -> dict[str, list[dict]]:
 
     if schema < FACILITY_COSTS_SCHEMA:
         tables["facilities"] = [row for row in tables["facilities"] if row["id"] in FIRST_SCHEMA_FACILITY_IDS]
+    elif schema < SPECIAL_FACILITIES_SCHEMA:
+        # 이전 빌드는 모르는 시설이 하나라도 있으면 시작하지 못한다
+        tables["facilities"] = [row for row in tables["facilities"] if row["id"] not in SPECIAL_FACILITY_IDS]
+        tables[FACILITY_COSTS_TABLE] = [row for row in tables[FACILITY_COSTS_TABLE] if row["facility_id"] not in SPECIAL_FACILITY_IDS]
 
     return tables
 
