@@ -16,6 +16,8 @@ INITIAL_DATA_WITHOUT_SEED = {
     "save_version": 1,
     "population": 0,
     "money": 0,
+    "wheat": 0,
+    "iron": 0,
     "capital_level": 1,
     "map": {"radius": 4},
     "owned_tiles": [{"q": 0, "r": 0}],

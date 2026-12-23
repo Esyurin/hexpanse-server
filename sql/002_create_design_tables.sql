@@ -15,11 +15,15 @@ create table if not exists public.facilities (
     cost_rate    double precision not null,
     effect_value double precision not null,
     adj_value    double precision not null,
-    unlock_level integer not null
+    unlock_level integer not null,
+    wheat_cost   double precision not null,
+    material_output double precision not null
 );
 
--- 수도 업그레이드를 넣기 전에 만든 테이블에는 이 열이 없다
+-- 수도 업그레이드와 시설 자원을 넣기 전에 만든 테이블에는 이 열들이 없다
 alter table public.facilities add column if not exists unlock_level integer not null default 1;
+alter table public.facilities add column if not exists wheat_cost double precision not null default 0;
+alter table public.facilities add column if not exists material_output double precision not null default 0;
 
 create table if not exists public.resource_levels (
     tier   integer not null,
@@ -61,6 +65,9 @@ insert into public.constants (key, value) values
     ('capital_base_cost', 150),
     ('capital_cost_rate', 2.5),
     ('capital_population_bonus', 0.1),
+    ('capital_iron_start_level', 5),
+    ('capital_iron_base_cost', 30),
+    ('capital_iron_cost_rate', 2),
     ('offline_max_hours', 8),
     ('offline_efficiency', 1),
     ('milestone_tiles_1', 25),
@@ -70,11 +77,13 @@ insert into public.constants (key, value) values
 -- effect_value: 농장 초당 인구, 신전 클릭당 인구, 시장 돈 수입에 더하는 비율, 광산 이웃 자원 수입에 더하는 비율
 -- adj_value: 농장 인접 농장 1개당 더하는 비율, 신전 수도 인접 배수, 시장 인접한 개발된 자원 1개당 더하는 값, 광산 쓰지 않음
 -- unlock_level: 지을 수 있는 가장 낮은 수도 레벨
-insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value, unlock_level) values
-    ('farm',   100, 1.5, 1,    0.25, 1),
-    ('temple', 200, 1.5, 1,    2,    2),
-    ('market', 400, 1.5, 0.25, 0.05, 3),
-    ('mine',   600, 1.5, 0.5,  0,    4);
+-- wheat_cost: 돈과 함께 쓰는 밀. 돈과 같은 cost_rate로 늘어난다. 농장은 0이어야 한다
+-- material_output: 하나가 1초에 만드는 양. 농장은 밀, 광산은 철이고 나머지는 쓰지 않는다
+insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value, unlock_level, wheat_cost, material_output) values
+    ('farm',   100, 1.5, 1,    0.25, 1, 0,  1),
+    ('temple', 200, 1.5, 1,    2,    2, 30, 0),
+    ('market', 400, 1.5, 0.25, 0.05, 3, 60, 0),
+    ('mine',   600, 1.5, 0.5,  0,    4, 90, 1);
 
 insert into public.resource_levels (tier, level, cost, income) values
     (1, 1, 80,    1),

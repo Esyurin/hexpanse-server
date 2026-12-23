@@ -16,6 +16,8 @@ def create_initial_data(start_radius: int) -> dict:
         "save_version": SAVE_VERSION,
         "population": 0,
         "money": 0,
+        "wheat": 0,
+        "iron": 0,
         "capital_level": 1,
         "map": {"seed": random.randint(INT32_MIN, INT32_MAX), "radius": start_radius},
         "owned_tiles": [{"q": 0, "r": 0}],
