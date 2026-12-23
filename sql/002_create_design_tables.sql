@@ -69,6 +69,10 @@ delete from public.resource_levels;
 delete from public.resource_spawns;
 
 -- influence_growth_base: 60의 5제곱근. 이웃한 내 타일이 6칸이면 1분, 1칸이면 60분이 걸린다
+-- influence_facility_bonus, influence_capital_level_bonus: 시설이 있는 타일과 수도 레벨마다 더하는 영향력. 수도 몫은 influence_capital_bonus_max까지만 더한다
+-- influence_defense_rate: 빼앗기지 않으려고 버틸 때 그 타일 자신의 영향력을 더하는 비율
+-- facility_refund_rate: 시설을 팔 때 마지막으로 낸 비용에서 돌려받는 비율
+-- rival_*: 다른 국가의 수, 내 수도와의 거리, 타일 하나를 얻는 간격, 스스로 넓히는 한도, 타일마다의 영향력
 insert into public.constants (key, value) values
     ('start_radius', 4),
     ('population_per_click', 1),
@@ -78,6 +82,16 @@ insert into public.constants (key, value) values
     ('influence_claim_seconds', 60),
     ('influence_growth_base', 2.267933155264),
     ('influence_per_tile', 1),
+    ('influence_facility_bonus', 0.5),
+    ('influence_capital_level_bonus', 0.05),
+    ('influence_capital_bonus_max', 0.5),
+    ('influence_defense_rate', 1),
+    ('facility_refund_rate', 0.5),
+    ('rival_count', 2),
+    ('rival_distance', 8),
+    ('rival_claim_seconds', 30),
+    ('rival_max_tiles', 90),
+    ('rival_influence_per_tile', 1.2),
     ('capital_base_cost', 150),
     ('capital_cost_rate', 2.5),
     ('capital_population_bonus', 0.1),
