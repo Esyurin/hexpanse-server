@@ -78,6 +78,7 @@ delete from public.resource_spawns;
 -- festival_*: 자원을 써서 여는 축제. 필요한 수도 레벨, 이어지는 시간, 그동안 클릭과 시설의 인구에 더하는 비율, 첫 비용, 열 때마다 비용에 곱하는 값
 -- capital_(자원)_*: 수도를 올릴 때 돈과 함께 쓰는 자원. start_level로 올릴 때부터 다음 자원의 start_level 전까지 그 자원만 쓰고, 레벨마다 cost_rate를 곱한다.
 --   이전 빌드는 iron과 knowledge만 읽고 다음 자원이 시작한 뒤에도 계속 쓴다
+-- achievement_<지표>_<단계>: 업적의 목표. 단계는 1부터 이어지고 값은 점점 커진다. 없는 지표는 업적이 없는 것으로 본다
 insert into public.constants (key, value) values
     ('start_radius', 4),
     ('population_per_click', 1),
@@ -151,7 +152,45 @@ insert into public.constants (key, value) values
     ('offline_efficiency', 1),
     ('milestone_tiles_1', 25),
     ('milestone_tiles_2', 50),
-    ('milestone_tiles_3', 100);
+    ('milestone_tiles_3', 100),
+    ('achievement_tiles_1', 10), ('achievement_tiles_2', 25), ('achievement_tiles_3', 50), ('achievement_tiles_4', 100), ('achievement_tiles_5', 150), ('achievement_tiles_6', 200), ('achievement_tiles_7', 300), ('achievement_tiles_8', 500),
+    ('achievement_map_radius_1', 6), ('achievement_map_radius_2', 8), ('achievement_map_radius_3', 10), ('achievement_map_radius_4', 12), ('achievement_map_radius_5', 15), ('achievement_map_radius_6', 20),
+    ('achievement_captured_tiles_1', 1), ('achievement_captured_tiles_2', 5), ('achievement_captured_tiles_3', 10), ('achievement_captured_tiles_4', 25), ('achievement_captured_tiles_5', 50),
+    ('achievement_retaken_rebel_tiles_1', 1), ('achievement_retaken_rebel_tiles_2', 5), ('achievement_retaken_rebel_tiles_3', 10), ('achievement_retaken_rebel_tiles_4', 25),
+    ('achievement_defenses_1', 1), ('achievement_defenses_2', 3), ('achievement_defenses_3', 10), ('achievement_defenses_4', 25),
+    ('achievement_clicks_1', 10), ('achievement_clicks_2', 100), ('achievement_clicks_3', 500), ('achievement_clicks_4', 1000), ('achievement_clicks_5', 2500), ('achievement_clicks_6', 5000), ('achievement_clicks_7', 10000),
+    ('achievement_population_1', 100), ('achievement_population_2', 1000), ('achievement_population_3', 10000), ('achievement_population_4', 100000), ('achievement_population_5', 1000000), ('achievement_population_6', 10000000),
+    ('achievement_earned_money_1', 1000), ('achievement_earned_money_2', 10000), ('achievement_earned_money_3', 100000), ('achievement_earned_money_4', 1000000), ('achievement_earned_money_5', 10000000), ('achievement_earned_money_6', 100000000),
+    ('achievement_held_money_1', 1000), ('achievement_held_money_2', 10000), ('achievement_held_money_3', 100000), ('achievement_held_money_4', 1000000), ('achievement_held_money_5', 10000000),
+    ('achievement_income_1', 10), ('achievement_income_2', 100), ('achievement_income_3', 1000), ('achievement_income_4', 10000), ('achievement_income_5', 100000),
+    ('achievement_capital_level_1', 2), ('achievement_capital_level_2', 4), ('achievement_capital_level_3', 6), ('achievement_capital_level_4', 8), ('achievement_capital_level_5', 10), ('achievement_capital_level_6', 12), ('achievement_capital_level_7', 15), ('achievement_capital_level_8', 20),
+    ('achievement_facilities_1', 1), ('achievement_facilities_2', 5), ('achievement_facilities_3', 10), ('achievement_facilities_4', 25), ('achievement_facilities_5', 50), ('achievement_facilities_6', 100),
+    ('achievement_facility_kinds_1', 3), ('achievement_facility_kinds_2', 5), ('achievement_facility_kinds_3', 8), ('achievement_facility_kinds_4', 10), ('achievement_facility_kinds_5', 13),
+    ('achievement_special_facilities_1', 1), ('achievement_special_facilities_2', 2), ('achievement_special_facilities_3', 3),
+    ('achievement_developed_tiles_1', 1), ('achievement_developed_tiles_2', 5), ('achievement_developed_tiles_3', 10), ('achievement_developed_tiles_4', 25), ('achievement_developed_tiles_5', 50),
+    ('achievement_maxed_tiles_1', 1), ('achievement_maxed_tiles_2', 5), ('achievement_maxed_tiles_3', 10), ('achievement_maxed_tiles_4', 25), ('achievement_maxed_tiles_5', 50),
+    ('achievement_festivals_1', 1), ('achievement_festivals_2', 3), ('achievement_festivals_3', 5), ('achievement_festivals_4', 10),
+    ('achievement_supplies_1', 1), ('achievement_supplies_2', 10), ('achievement_supplies_3', 25), ('achievement_supplies_4', 50), ('achievement_supplies_5', 100),
+    ('achievement_storm_repairs_1', 1), ('achievement_storm_repairs_2', 10), ('achievement_storm_repairs_3', 25), ('achievement_storm_repairs_4', 50),
+    ('achievement_rebellions_1', 1), ('achievement_rebellions_2', 3), ('achievement_rebellions_3', 10), ('achievement_rebellions_4', 25),
+    ('achievement_farm_1', 1), ('achievement_farm_2', 5), ('achievement_farm_3', 10),
+    ('achievement_lumberyard_1', 1), ('achievement_lumberyard_2', 5), ('achievement_lumberyard_3', 10),
+    ('achievement_temple_1', 1), ('achievement_temple_2', 5), ('achievement_temple_3', 10),
+    ('achievement_quarry_1', 1), ('achievement_quarry_2', 5), ('achievement_quarry_3', 10),
+    ('achievement_market_1', 1), ('achievement_market_2', 5), ('achievement_market_3', 10),
+    ('achievement_mine_1', 1), ('achievement_mine_2', 5), ('achievement_mine_3', 10),
+    ('achievement_fishery_1', 1), ('achievement_fishery_2', 5), ('achievement_fishery_3', 10),
+    ('achievement_ranch_1', 1), ('achievement_ranch_2', 5), ('achievement_ranch_3', 10),
+    ('achievement_smithy_1', 1), ('achievement_smithy_2', 5), ('achievement_smithy_3', 10),
+    ('achievement_library_1', 1), ('achievement_library_2', 5), ('achievement_library_3', 10),
+    ('achievement_wheat_1', 100), ('achievement_wheat_2', 1000), ('achievement_wheat_3', 10000),
+    ('achievement_wood_1', 100), ('achievement_wood_2', 1000), ('achievement_wood_3', 10000),
+    ('achievement_stone_1', 100), ('achievement_stone_2', 1000), ('achievement_stone_3', 10000),
+    ('achievement_iron_1', 100), ('achievement_iron_2', 1000), ('achievement_iron_3', 10000),
+    ('achievement_fish_1', 100), ('achievement_fish_2', 1000), ('achievement_fish_3', 10000),
+    ('achievement_leather_1', 100), ('achievement_leather_2', 1000), ('achievement_leather_3', 10000),
+    ('achievement_tools_1', 100), ('achievement_tools_2', 1000), ('achievement_tools_3', 10000),
+    ('achievement_knowledge_1', 100), ('achievement_knowledge_2', 1000), ('achievement_knowledge_3', 10000);
 
 -- effect_value: 농장·어장·목장·도서관 초당 인구, 신전 클릭당 인구, 시장·대장간 돈 수입에 더하는 비율, 광산 이웃 자원 수입에 더하는 비율. 벌목장과 채석장은 쓰지 않는다
 -- adj_value: 신전 수도 인접 배수, 시장 인접한 개발된 자원 1개당 더하는 값. 나머지는 이웃 1개당 효과와 생산에 더하는 비율이고
