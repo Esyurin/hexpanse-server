@@ -67,7 +67,7 @@ def test_tables_returns_all_rows_without_login(monkeypatch):
     response = get_tables(monkeypatch, database, "?schema=2")
 
     assert response.status_code == 200
-    assert response.json() == {"version": 8, "tables": ROWS}
+    assert response.json() == {"version": 9, "tables": ROWS}
     assert database.sort_columns == PRIMARY_KEYS
 
 

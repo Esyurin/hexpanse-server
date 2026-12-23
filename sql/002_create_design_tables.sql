@@ -68,6 +68,7 @@ delete from public.facility_costs;
 delete from public.resource_levels;
 delete from public.resource_spawns;
 
+-- influence_growth_base: 60의 5제곱근. 이웃한 내 타일이 6칸이면 1분, 1칸이면 60분이 걸린다
 insert into public.constants (key, value) values
     ('start_radius', 4),
     ('population_per_click', 1),
@@ -75,7 +76,7 @@ insert into public.constants (key, value) values
     ('expansion_population_base', 20),
     ('expansion_population_exponent', 1.9),
     ('influence_claim_seconds', 60),
-    ('influence_growth_base', 2),
+    ('influence_growth_base', 2.267933155264),
     ('influence_per_tile', 1),
     ('capital_base_cost', 150),
     ('capital_cost_rate', 2.5),
