@@ -70,7 +70,7 @@ def test_tables_returns_all_rows_without_login(monkeypatch):
     response = get_tables(monkeypatch, database, "?schema=3")
 
     assert response.status_code == 200
-    assert response.json() == {"version": 14, "tables": ROWS}
+    assert response.json() == {"version": 15, "tables": ROWS}
     assert database.sort_columns == PRIMARY_KEYS
 
 
