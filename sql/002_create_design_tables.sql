@@ -74,6 +74,7 @@ delete from public.resource_spawns;
 -- facility_refund_rate: 시설을 팔 때 마지막으로 낸 비용에서 돌려받는 비율
 -- rival_*: 다른 국가의 수, 내 수도와의 거리, 타일 하나를 얻는 간격, 스스로 넓히는 한도, 타일마다의 영향력
 -- defense_*: 빼앗기고 있는 타일을 지키는 데 필요한 클릭 수와, 지킨 뒤 빼앗기지 않는 시간. (자원)_cost를 쓰면 클릭하지 않고 바로 지킨다
+-- event_rebellion_*: 사건이 반란일 확률과, 반란이 일어나기 시작하는 내 타일 수. rebel_expand_seconds: 반란군이 타일 하나를 얻는 간격
 -- festival_*: 자원을 써서 여는 축제. 필요한 수도 레벨, 이어지는 시간, 그동안 클릭과 시설의 인구에 더하는 비율, 첫 비용, 열 때마다 비용에 곱하는 값
 -- capital_(자원)_*: 수도를 올릴 때 돈과 함께 쓰는 자원. start_level로 올릴 때부터 다음 자원의 start_level 전까지 그 자원만 쓰고, 레벨마다 cost_rate를 곱한다.
 --   이전 빌드는 iron과 knowledge만 읽고 다음 자원이 시작한 뒤에도 계속 쓴다
@@ -143,6 +144,9 @@ insert into public.constants (key, value) values
     ('event_reward_minimum', 20),
     ('event_storm_chance', 0.35),
     ('event_storm_facility_count', 3),
+    ('event_rebellion_chance', 0.15),
+    ('event_rebellion_min_tiles', 10),
+    ('rebel_expand_seconds', 60),
     ('offline_max_hours', 8),
     ('offline_efficiency', 1),
     ('milestone_tiles_1', 25),
