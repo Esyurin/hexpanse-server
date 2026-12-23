@@ -17,13 +17,15 @@ create table if not exists public.facilities (
     adj_value    double precision not null,
     unlock_level integer not null,
     wheat_cost   double precision not null,
-    material_output double precision not null
+    material_output double precision not null,
+    terrain_bonus double precision not null
 );
 
--- 수도 업그레이드와 시설 자원을 넣기 전에 만든 테이블에는 이 열들이 없다
+-- 수도 업그레이드, 시설 자원, 특수 지형을 넣기 전에 만든 테이블에는 이 열들이 없다
 alter table public.facilities add column if not exists unlock_level integer not null default 1;
 alter table public.facilities add column if not exists wheat_cost double precision not null default 0;
 alter table public.facilities add column if not exists material_output double precision not null default 0;
+alter table public.facilities add column if not exists terrain_bonus double precision not null default 0;
 
 create table if not exists public.resource_levels (
     tier   integer not null,
@@ -68,6 +70,8 @@ insert into public.constants (key, value) values
     ('capital_iron_start_level', 5),
     ('capital_iron_base_cost', 30),
     ('capital_iron_cost_rate', 2),
+    ('terrain_mountain_threshold', 0.68),
+    ('terrain_river_half_width', 0.06),
     ('offline_max_hours', 8),
     ('offline_efficiency', 1),
     ('milestone_tiles_1', 25),
@@ -79,11 +83,12 @@ insert into public.constants (key, value) values
 -- unlock_level: 지을 수 있는 가장 낮은 수도 레벨
 -- wheat_cost: 돈과 함께 쓰는 밀. 돈과 같은 cost_rate로 늘어난다. 농장은 0이어야 한다
 -- material_output: 하나가 1초에 만드는 양. 농장은 밀, 광산은 철이고 나머지는 쓰지 않는다
-insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value, unlock_level, wheat_cost, material_output) values
-    ('farm',   100, 1.5, 1,    0.25, 1, 0,  1),
-    ('temple', 200, 1.5, 1,    2,    2, 30, 0),
-    ('market', 400, 1.5, 0.25, 0.05, 3, 60, 0),
-    ('mine',   600, 1.5, 0.5,  0,    4, 90, 1);
+-- terrain_bonus: 농장은 강, 광산은 산 위에 지으면 효과와 생산에 더하는 비율. 나머지는 쓰지 않는다
+insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value, unlock_level, wheat_cost, material_output, terrain_bonus) values
+    ('farm',   100, 1.5, 1,    0.25, 1, 0,  1, 0.5),
+    ('temple', 200, 1.5, 1,    2,    2, 30, 0, 0),
+    ('market', 400, 1.5, 0.25, 0.05, 3, 60, 0, 0),
+    ('mine',   600, 1.5, 0.5,  0,    4, 90, 1, 1);
 
 insert into public.resource_levels (tier, level, cost, income) values
     (1, 1, 80,    1),
@@ -96,7 +101,7 @@ insert into public.resource_levels (tier, level, cost, income) values
     (3, 2, 4800,  45),
     (3, 3, 19200, 135);
 
--- 심사가 시작된 뒤에는 바꾸지 않는다. 이미 만든 지도의 자원 위치가 달라진다
+-- 심사가 시작된 뒤에는 바꾸지 않는다. 이미 만든 지도의 자원 위치가 달라진다. constants의 terrain_ 두 값도 같다
 insert into public.resource_spawns (min_ring, max_ring, tier, chance, guaranteed) values
     (1, 1,    1, 0.15, 1),
     (2, 3,    1, 0.15, 0),
