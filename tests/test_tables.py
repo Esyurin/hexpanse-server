@@ -8,10 +8,11 @@ from tests.test_player import assert_error, database_error, httpx
 
 ROWS = {
     "constants": [{"key": "start_radius", "value": 4}],
-    "facilities": [{"id": "farm", "base_cost": 100}, {"id": "quarry", "base_cost": 300}, {"id": "fortress", "base_cost": 30000}],
+    "facilities": [{"id": "farm", "base_cost": 100}, {"id": "quarry", "base_cost": 300}, {"id": "fortress", "base_cost": 30000}, {"id": "outpost", "base_cost": 1000}],
     "facility_costs": [
         {"facility_id": "quarry", "material": "wood", "amount": 30},
         {"facility_id": "fortress", "material": "iron", "amount": 150},
+        {"facility_id": "outpost", "material": "wheat", "amount": 40},
     ],
     "resource_levels": [{"tier": 1, "level": 1, "cost": 80}],
     "resource_spawns": [{"min_ring": 4, "max_ring": None, "tier": 1}],
@@ -67,11 +68,18 @@ def get_tables(monkeypatch, database, query=""):
 def test_tables_returns_all_rows_without_login(monkeypatch):
     database = FakeDesignDatabase()
 
-    response = get_tables(monkeypatch, database, "?schema=3")
+    response = get_tables(monkeypatch, database, "?schema=4")
 
     assert response.status_code == 200
-    assert response.json() == {"version": 17, "tables": ROWS}
+    assert response.json() == {"version": 18, "tables": ROWS}
     assert database.sort_columns == PRIMARY_KEYS
+
+
+def test_third_schema_hides_automation_facilities(monkeypatch):
+    tables = get_tables(monkeypatch, FakeDesignDatabase(), "?schema=3").json()["tables"]
+
+    assert [row["id"] for row in tables["facilities"]] == ["farm", "quarry", "fortress"]
+    assert [row["facility_id"] for row in tables["facility_costs"]] == ["quarry", "fortress"]
 
 
 def test_second_schema_hides_special_facilities(monkeypatch):

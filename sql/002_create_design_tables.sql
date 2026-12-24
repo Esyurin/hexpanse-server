@@ -165,8 +165,8 @@ insert into public.constants (key, value) values
     ('achievement_income_1', 10), ('achievement_income_2', 100), ('achievement_income_3', 1000), ('achievement_income_4', 10000), ('achievement_income_5', 100000),
     ('achievement_capital_level_1', 2), ('achievement_capital_level_2', 4), ('achievement_capital_level_3', 6), ('achievement_capital_level_4', 8), ('achievement_capital_level_5', 10), ('achievement_capital_level_6', 12), ('achievement_capital_level_7', 15), ('achievement_capital_level_8', 20),
     ('achievement_facilities_1', 1), ('achievement_facilities_2', 5), ('achievement_facilities_3', 10), ('achievement_facilities_4', 25), ('achievement_facilities_5', 50), ('achievement_facilities_6', 100),
-    ('achievement_facility_kinds_1', 3), ('achievement_facility_kinds_2', 5), ('achievement_facility_kinds_3', 8), ('achievement_facility_kinds_4', 10), ('achievement_facility_kinds_5', 13),
-    ('achievement_special_facilities_1', 1), ('achievement_special_facilities_2', 2), ('achievement_special_facilities_3', 3),
+    ('achievement_facility_kinds_1', 3), ('achievement_facility_kinds_2', 5), ('achievement_facility_kinds_3', 8), ('achievement_facility_kinds_4', 10), ('achievement_facility_kinds_5', 13), ('achievement_facility_kinds_6', 18),
+    ('achievement_special_facilities_1', 1), ('achievement_special_facilities_2', 2), ('achievement_special_facilities_3', 3), ('achievement_special_facilities_4', 5), ('achievement_special_facilities_5', 8),
     ('achievement_developed_tiles_1', 1), ('achievement_developed_tiles_2', 5), ('achievement_developed_tiles_3', 10), ('achievement_developed_tiles_4', 25), ('achievement_developed_tiles_5', 50),
     ('achievement_maxed_tiles_1', 1), ('achievement_maxed_tiles_2', 5), ('achievement_maxed_tiles_3', 10), ('achievement_maxed_tiles_4', 25), ('achievement_maxed_tiles_5', 50),
     ('achievement_festivals_1', 1), ('achievement_festivals_2', 3), ('achievement_festivals_3', 5), ('achievement_festivals_4', 10),
@@ -213,7 +213,12 @@ insert into public.facilities (id, base_cost, cost_rate, effect_value, adj_value
     ('library',    7500, 1.5, 5,    0.25, 8, 0,  1, 0),
     ('fortress',   12000,  1, 2,   1, 6,  0, 0, 0),
     ('lighthouse', 40000,  1, 1,   3, 8,  0, 0, 0),
-    ('pyramid',    150000, 1, 0.5, 0, 10, 0, 0, 0);
+    ('pyramid',    150000, 1, 0.5, 0, 10, 0, 0, 0),
+    ('sphinx', 20000, 1, 1, 2, 7, 0, 0, 0),
+    ('outpost', 1000, 1, 0, 0, 3, 0, 0, 0),
+    ('survey_office', 2000, 1, 0, 0, 4, 0, 0, 0),
+    ('workshop', 4000, 1, 0, 0, 5, 0, 0, 0),
+    ('construction_office', 8000, 1, 0, 0, 6, 0, 0, 0);
 
 -- 돈과 같은 cost_rate로 늘어난다. 시설마다 자원의 조합이 달라야 하고, 농장은 자원을 쓰지 않으며, 스스로 만드는 자원은 쓸 수 없다
 insert into public.facility_costs (facility_id, material, amount) values
@@ -238,7 +243,20 @@ insert into public.facility_costs (facility_id, material, amount) values
     ('lighthouse', 'wood',    300),
     ('lighthouse', 'tools',   60),
     ('pyramid',    'stone',   600),
-    ('pyramid',    'knowledge', 100);
+    ('pyramid',    'knowledge', 100),
+    ('sphinx', 'wheat', 300),
+    ('sphinx', 'stone', 200),
+    ('sphinx', 'iron', 100),
+    ('outpost', 'wheat', 40),
+    ('outpost', 'stone', 20),
+    ('survey_office', 'wheat', 60),
+    ('survey_office', 'wood', 60),
+    ('survey_office', 'stone', 60),
+    ('workshop', 'wheat', 100),
+    ('workshop', 'iron', 40),
+    ('construction_office', 'wheat', 150),
+    ('construction_office', 'wood', 150),
+    ('construction_office', 'iron', 80);
 
 insert into public.resource_levels (tier, level, cost, income) values
     (1, 1, 80,    1),

@@ -7,7 +7,7 @@ from src.core.database_errors import execute_query, internal_error
 logger = logging.getLogger(__name__)
 
 # 기획 데이터를 바꾸면 올린다. 기록용이라 클라이언트는 읽지 않는다
-DESIGN_TABLES_VERSION = 17
+DESIGN_TABLES_VERSION = 18
 
 # 테이블 이름(응답 키와 같다) → 정렬할 열(기본 키)
 DESIGN_TABLE_SORT_COLUMNS: dict[str, tuple[str, ...]] = {
@@ -27,6 +27,10 @@ FIRST_SCHEMA_FACILITY_IDS = {"farm", "temple", "market", "mine"}
 SPECIAL_FACILITIES_SCHEMA = 3
 SPECIAL_FACILITY_IDS = {"fortress", "lighthouse", "pyramid"}
 
+# 자동 옵션을 여는 특수 시설과 스핑크스가 있는 형식
+AUTOMATION_FACILITIES_SCHEMA = 4
+AUTOMATION_FACILITY_IDS = {"sphinx", "outpost", "survey_office", "workshop", "construction_office"}
+
 
 def fetch_design_tables(client, schema: int) -> dict[str, list[dict]]:
     sort_columns_by_table = dict(DESIGN_TABLE_SORT_COLUMNS)
@@ -42,11 +46,17 @@ def fetch_design_tables(client, schema: int) -> dict[str, list[dict]]:
 
     if schema < FACILITY_COSTS_SCHEMA:
         tables["facilities"] = [row for row in tables["facilities"] if row["id"] in FIRST_SCHEMA_FACILITY_IDS]
-    elif schema < SPECIAL_FACILITIES_SCHEMA:
-        # 이전 빌드는 모르는 시설이 하나라도 있으면 시작하지 못한다
-        tables["facilities"] = [row for row in tables["facilities"] if row["id"] not in SPECIAL_FACILITY_IDS]
-        tables[FACILITY_COSTS_TABLE] = [row for row in tables[FACILITY_COSTS_TABLE] if row["facility_id"] not in SPECIAL_FACILITY_IDS]
+        return tables
 
+    # 이전 빌드는 모르는 시설이 하나라도 있으면 시작하지 못한다
+    hidden_ids = set()
+    if schema < SPECIAL_FACILITIES_SCHEMA:
+        hidden_ids |= SPECIAL_FACILITY_IDS
+    if schema < AUTOMATION_FACILITIES_SCHEMA:
+        hidden_ids |= AUTOMATION_FACILITY_IDS
+
+    tables["facilities"] = [row for row in tables["facilities"] if row["id"] not in hidden_ids]
+    tables[FACILITY_COSTS_TABLE] = [row for row in tables[FACILITY_COSTS_TABLE] if row["facility_id"] not in hidden_ids]
     return tables
 
 
